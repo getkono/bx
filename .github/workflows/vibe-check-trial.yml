@@ -1,0 +1,42 @@
+# Side-by-side trial of vibe-check v0.2.0-rc.1. NOT a required check: it runs
+# next to ci.yml, which stays the gate, and is tracked by the issue
+# "Replace existing CI with vibe-check". Safe to merge or delete.
+#
+# The provisioning steps before vibe-check are the ones ci.yml's `check` job
+# runs for the test suite: zsh, unprivileged user namespaces with subordinate
+# ids, bun, and the pinned uv. The differential tests fail without them.
+name: vibe-check trial
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  vibe-check:
+    name: vibe-check (trial)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install zsh
+        run: sudo apt-get update && sudo apt-get install -y zsh
+      - name: Allow unprivileged user namespaces with subordinate ids
+        run: |
+          sudo apt-get install -y uidmap
+          knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [ -e "$knob" ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
+          user=$(id -un)
+          for file in /etc/subuid /etc/subgid; do
+            grep -q "^$user:" "$file" 2>/dev/null || echo "$user:100000:65536" | sudo tee -a "$file"
+          done
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "0.11.30"
+      - uses: getkono/vibe-check@decf322ee2615905e007f62b74ebf421f0c61968 # v0.2.0-rc.1

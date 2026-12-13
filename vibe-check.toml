@@ -1,0 +1,28 @@
+# vibe-check configuration, mirroring what .github/workflows/ci.yml checks.
+# Every key is documented by `vibe-check schema`.
+version = 1
+
+# bench/fixtures and examples hold sample dotfile trees, not code to check.
+ignore-paths = ["bench/fixtures", "examples"]
+
+[rust]
+fmt = true            # ci.yml check: mise run format-check (cargo fmt --check)
+clippy = true         # ci.yml check: cargo clippy --all-targets -- -D warnings
+test = "cargo"        # ci.yml check: cargo test (not nextest)
+features = "default"  # no feature gates; CI never passes --all-features
+docs = true           # ci.yml check: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+deny = false          # CI runs no cargo-deny, and the repo has no deny.toml
+advisories = false    # CI runs no advisory scan
+msrv = false          # no rust-version declared; toolchain floats on stable
+semver = false        # publish = false; no semver check in CI
+powerset = false      # no feature gates
+unused-deps = false   # CI runs no unused-dependency check
+coverage = 80         # ci.yml coverage: cargo llvm-cov --fail-under-lines 80
+
+[repo]
+commits = "conventional"   # ci.yml commit-lint: convco check base..head
+actions = ["actionlint"]   # ci.yml shell: mise run actionlint (no zizmor in CI)
+shell = ["shellcheck"]     # ci.yml shell: mise run shellcheck (no shfmt in CI)
+toml = "none"              # CI runs no TOML formatter
+typos = false              # CI runs no spell check
+deps = "none"              # CI runs no dependency vulnerability scan

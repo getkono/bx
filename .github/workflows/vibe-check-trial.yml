@@ -24,6 +24,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Install the toolchain rust-toolchain.toml names (with its components)
+      # once, up front. Otherwise vibe-check's parallel `cargo --version`
+      # probes each trigger rustup's first-time install and race on its
+      # download directory.
+      - name: Install the Rust toolchain
+        run: cargo --version
       - name: Install zsh
         run: sudo apt-get update && sudo apt-get install -y zsh
       - name: Allow unprivileged user namespaces with subordinate ids

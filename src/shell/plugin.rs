@@ -63,7 +63,12 @@ pub(crate) fn guarded(path: &str) -> String {
 /// ran it never sees this.
 pub fn contribute(assembly: &mut Assembly, plugins: &[PluginDecl]) -> Result<(), super::Error> {
     for plugin in plugins.iter().filter(|p| p.enabled) {
-        assembly.contribute(plugin.phase(), plugin.name.clone(), plugin.line())?;
+        assembly.contribute_when(
+            plugin.defer,
+            plugin.phase(),
+            plugin.name.clone(),
+            plugin.line(),
+        )?;
     }
     Ok(())
 }
@@ -97,6 +102,7 @@ mod tests {
             source: format!("~/.zsh/{name}/{name}.zsh"),
             terminal,
             enabled: true,
+            defer: false,
             origin: Origin {
                 file: PathBuf::from("/repo/bx.toml"),
                 line,
@@ -122,6 +128,7 @@ mod tests {
                         .to_string(),
                     terminal: true,
                     enabled: false,
+                    defer: false,
                     origin: Origin {
                         file: PathBuf::from("/repo/bx.toml"),
                         line: 1,
@@ -132,6 +139,7 @@ mod tests {
                     source: "/usr/share/zsh/a.zsh".to_string(),
                     terminal: false,
                     enabled: true,
+                    defer: false,
                     origin: Origin {
                         file: PathBuf::from("/repo/bx.toml"),
                         line: 6,

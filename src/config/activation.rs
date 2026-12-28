@@ -35,6 +35,9 @@ pub struct ActivationDecl {
     pub shells: Shells,
     /// The phase its output lands in.
     pub phase: Phase,
+    /// Whether zsh loads it once the first prompt is up
+    /// ([`crate::shell::defer`]).
+    pub defer: bool,
     /// `false` in any layer removes the activation from the resolved
     /// configuration.
     pub enabled: bool,
@@ -46,8 +49,8 @@ pub struct ActivationDecl {
 pub(crate) const SECTION: &str = "[[activation]]";
 
 /// Every key an `[[activation]]` entry may carry.
-const KEYS: [&str; 8] = [
-    "name", "command", "zsh", "bash", "shells", "phase", "enabled", "when",
+const KEYS: [&str; 9] = [
+    "name", "command", "zsh", "bash", "shells", "phase", "defer", "enabled", "when",
 ];
 
 /// The characters a word may hold and still be written bare.
@@ -147,6 +150,7 @@ pub fn parse_activation(table: &Table, file: &Path, text: &str) -> Result<Activa
         bash,
         shells,
         phase,
+        defer: ctx.bool_at(table, "defer")?.unwrap_or(false),
         enabled: ctx.bool_at(table, "enabled")?.unwrap_or(true),
         origin: ctx.origin().clone(),
     })

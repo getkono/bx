@@ -28,6 +28,9 @@ pub struct PluginDecl {
     pub source: String,
     /// Whether it claims the terminal slot.
     pub terminal: bool,
+    /// Whether zsh loads it once the first prompt is up
+    /// ([`crate::shell::defer`]).
+    pub defer: bool,
     /// `false` in any layer removes the plugin from the resolved
     /// configuration.
     pub enabled: bool,
@@ -75,11 +78,42 @@ pub fn check_terminal(plugins: &[PluginDecl]) -> Result<(), Error> {
     }
 }
 
+/// Refuse a terminal plugin zsh loads before the first prompt while something
+/// else loads after it, which would leave the plugin's claim unkept.
+///
+/// `deferred` is every other enabled entry zsh defers, as a message names it
+/// and where it was written, in the order they are looked through.
+///
+/// # Errors
+///
+/// [`Error::BadValue`] at the terminal plugin's origin, naming it and the
+/// first deferred entry.
+pub fn check_deferred<'a>(
+    plugins: &[PluginDecl],
+    deferred: impl IntoIterator<Item = (String, &'a Origin)>,
+) -> Result<(), Error> {
+    let Some(terminal) = plugins.iter().find(|p| p.enabled && p.terminal && !p.defer) else {
+        return Ok(());
+    };
+    match deferred.into_iter().next() {
+        None => Ok(()),
+        Some((name, origin)) => Err(Error::BadValue {
+            origin: terminal.origin.clone(),
+            message: format!(
+                "plugin `{}` claims the terminal slot, but {name} at {origin} has \
+                 `defer = true` and would load after it; set `defer = true` on the \
+                 plugin too",
+                terminal.name
+            ),
+        }),
+    }
+}
+
 /// The section header, as messages spell it.
 pub(crate) const SECTION: &str = "[[plugin]]";
 
 /// Every key a `[[plugin]]` entry may carry.
-const KEYS: [&str; 5] = ["name", "source", "terminal", "enabled", "when"];
+const KEYS: [&str; 6] = ["name", "source", "terminal", "defer", "enabled", "when"];
 
 /// Parse one `[[plugin]]` entry.
 ///
@@ -110,6 +144,7 @@ pub fn parse_plugin(table: &Table, file: &Path, text: &str) -> Result<PluginDecl
         name,
         source,
         terminal: ctx.bool_at(table, "terminal")?.unwrap_or(false),
+        defer: ctx.bool_at(table, "defer")?.unwrap_or(false),
         enabled: ctx.bool_at(table, "enabled")?.unwrap_or(true),
         origin: ctx.origin().clone(),
     })

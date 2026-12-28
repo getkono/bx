@@ -10,9 +10,12 @@ use crate::paths;
 use crate::shell::testing::{installed, shells_are_excused};
 
 #[test]
-fn bun_reads_a_backslash_as_a_separator_and_the_guard_refuses_it() {
+fn the_guard_refuses_a_backslash_whichever_way_bun_reads_it() {
     // The mechanism behind the character allowlist, held to a real bun when
-    // one is installed. Everything is in a temporary directory, the home
+    // one is installed. bun before 1.5 reads a `\` as a separator, so the
+    // value climbs out of the root into bx's state directory; since 1.5 it
+    // keeps the `\` in a file name. The guard cannot know which bun will read
+    // a value, so it refuses both. Everything is in a temporary directory, the home
     // included, and `bun pm cache` only prints where the cache would be.
     let Some(bun) = installed("bun") else {
         return;
@@ -46,9 +49,9 @@ fn bun_reads_a_backslash_as_a_separator_and_the_guard_refuses_it() {
         .output()
         .expect("an installed bun runs");
     let printed = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    assert_eq!(
-        paths::normalize(Path::new(&printed)),
-        paths::normalize(&state),
+    let read = paths::normalize(Path::new(&printed));
+    assert!(
+        read == paths::normalize(&state) || read == paths::normalize(Path::new(&value)),
         "bun read {value:?} as {printed:?} ({}; stderr {:?})",
         output.status,
         String::from_utf8_lossy(&output.stderr)

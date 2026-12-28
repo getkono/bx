@@ -587,6 +587,7 @@ impl Plan {
                     phase: step.decl.phase,
                     name: step.decl.name.clone(),
                     body,
+                    defer: step.decl.defer && shell == Shell::Zsh,
                 })
             })
             .collect()
@@ -662,7 +663,8 @@ impl Plan {
 /// `activations` or `completions`, neither of which refuses anything.
 pub fn contribute(assembly: &mut Assembly, activated: &[Activated]) -> Result<(), super::Error> {
     for activation in activated {
-        assembly.contribute(
+        assembly.contribute_when(
+            activation.defer,
             activation.phase,
             activation.name.clone(),
             activation.body.clone(),

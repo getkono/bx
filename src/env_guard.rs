@@ -134,7 +134,7 @@
 //! runs the interactive file in zsh with the `.zwc` and without it, to the
 //! same result. An output the search refuses writes neither file.
 //!
-//! Three files are under the no-assignment rule above. The first is the
+//! Three files, and one section, are under the no-assignment rule above. The first is the
 //! shell-init snippet: fixed text that sets no environment variable outside
 //! bx's own `BX_` namespace, and gets every other variable by sourcing a
 //! guarded environment fragment.
@@ -153,7 +153,11 @@
 //! appended entry names no function: it expands the unexported
 //! `BX_UPDATE_HOOK`, and is nothing in a child that inherits it;
 //! `tests::assignments::the_bash_update_prompt_is_not_an_environment_fragment` holds
-//! [`crate::shell::update_prompt::BASH`] to that. Nothing holds a *fourth*
+//! [`crate::shell::update_prompt::BASH`] to that. The lines
+//! [`crate::shell::defer`] writes around zsh's deferred entries are held the
+//! same way, to their locals, `BX_` names and zsh's `preexec_functions`, by
+//! `tests::assignments::the_deferred_section_is_not_an_environment_fragment`.
+//! Nothing holds a *further*
 //! non-fragment file to the rule, so the generator that adds one carries the
 //! proof of its own bytes with it.
 //!

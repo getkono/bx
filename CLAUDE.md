@@ -45,7 +45,9 @@ wrong even if it passes CI.
    start, as it would under `eval "$(tool init)"`. The bench always runs it:
    the budget counts it on Linux, and on macOS the bench reports its cost
    apart and gates bx's own share. bx never
-   rewrites the cached text to avoid it. After the first prompt, an
+   rewrites the cached text to avoid it. A declared `defer = true` moves when
+   that output runs, to once the first zsh prompt is up, never what it runs;
+   bx's own lines that wait for it start no process. After the first prompt, an
    interactive shell with a terminal and no CI or coding-agent variable set
    may start one detached, time-bounded
    `bx update --background`, and only once a followed `[[external]]` set to

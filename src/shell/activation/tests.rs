@@ -29,6 +29,7 @@ fn decl(name: &str, command: &[&str]) -> ActivationDecl {
         shells: Shells::EVERY,
         phase: Phase::Activations,
         enabled: true,
+        defer: false,
         origin: Origin {
             file: PathBuf::from("/repo/bx.toml"),
             line: 1,
@@ -173,6 +174,7 @@ fn an_activation_entry_parses_every_key() {
                 shells: Shells::EVERY,
                 phase: Phase::Completions,
                 enabled: false,
+                defer: false,
                 origin: Origin {
                     file: PathBuf::from("/repo/bx.toml"),
                     line: 1,
@@ -189,6 +191,7 @@ fn an_activation_entry_parses_every_key() {
                 shells: Shells::EVERY,
                 phase: Phase::Activations,
                 enabled: true,
+                defer: false,
                 origin: Origin {
                     file: PathBuf::from("/repo/bx.toml"),
                     line: 6,

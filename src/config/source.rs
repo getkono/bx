@@ -27,6 +27,9 @@ pub struct SourceDecl {
     pub when: Option<When>,
     /// The shells whose generated file sources it.
     pub shells: Shells,
+    /// Whether zsh loads it once the first prompt is up
+    /// ([`crate::shell::defer`]).
+    pub defer: bool,
     /// `false` in any layer removes the source from the resolved
     /// configuration.
     pub enabled: bool,
@@ -45,6 +48,9 @@ pub struct Source {
     pub phase: Phase,
     /// The condition it is gated on, if any.
     pub when: Option<When>,
+    /// Whether zsh loads it once the first prompt is up
+    /// ([`crate::shell::defer`]).
+    pub defer: bool,
     /// Where the entry was written.
     pub origin: Origin,
 }
@@ -53,7 +59,9 @@ pub struct Source {
 pub(crate) const SECTION: &str = "[[source]]";
 
 /// Every key a `[[source]]` entry may carry.
-const KEYS: [&str; 6] = ["name", "path", "phase", "when", "shells", "enabled"];
+const KEYS: [&str; 7] = [
+    "name", "path", "phase", "when", "shells", "defer", "enabled",
+];
 
 /// The phases a source may load in, in load order.
 pub const PHASES: [Phase; 7] = [
@@ -141,6 +149,7 @@ pub fn parse_source(table: &Table, file: &Path, text: &str) -> Result<SourceDecl
         phase,
         when,
         shells,
+        defer: ctx.bool_at(table, "defer")?.unwrap_or(false),
         enabled: ctx.bool_at(table, "enabled")?.unwrap_or(true),
         origin: ctx.origin().clone(),
     })

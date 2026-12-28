@@ -601,3 +601,20 @@ fn the_operator_fragment_and_a_data_home_beneath_its_root_scan_clean_in_all_thre
     assert_eq!(found.len(), 25);
     assert!(found.iter().all(|v| v.reason == Reason::NoRootsDeclared));
 }
+
+#[test]
+fn the_deferred_section_is_not_an_environment_fragment() {
+    // The lines bx writes around deferred entries, held to the rule the
+    // update prompts are: its functions' locals, its own `BX_` names and one
+    // of zsh's hook arrays, which zsh cannot export.
+    let section = crate::shell::defer::render([": one\n", ": two\n"]);
+    let (assigned, _) = assert_assigns_only(&section, &["preexec_functions"]);
+    for name in ["BX_DEFERRED", "preexec_functions"] {
+        assert!(assigned.contains(&name), "{name}: {assigned:?}");
+    }
+    assert!(!section.contains("export"), "it exports nothing");
+    // Invariant 6: its own lines start no process and evaluate no string.
+    for spawns in ["$(", "`", "<(", "eval", "&!"] {
+        assert!(!section.contains(spawns), "{spawns:?} in {section}");
+    }
+}

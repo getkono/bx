@@ -453,3 +453,91 @@ fn a_declared_target_may_not_claim_a_file_the_placement_graph_writes() {
     .expect_err("one file, two targets");
     assert!(err.contains("`~/.zshrc` is the same file"), "{err}");
 }
+
+#[test]
+fn a_deferred_entry_leaves_its_phase_for_the_end_of_zshs_file_and_stays_put_in_bashs() {
+    let resolved = resolved(
+        "[[source]]\nname = \"late\"\npath = \"~/late\"\nphase = \"completions\"\ndefer = true\n\
+         [[source]]\nname = \"now\"\npath = \"~/now\"\nphase = \"options\"\n",
+        None,
+    )
+    .unwrap();
+    let text = |suffix: &str| {
+        let target = resolved
+            .targets
+            .iter()
+            .filter_map(|target| match target {
+                Resolution::Ready(target) => Some(target),
+                Resolution::Blocked(_) => None,
+            })
+            .find(|target| target.path.as_str().ends_with(suffix))
+            .unwrap_or_else(|| panic!("no {suffix}"));
+        match &target.body {
+            Body::Generated(generator) => generator.text(&crate::config::when::tools(&|_| true)),
+            other => panic!("{other:?}"),
+        }
+    };
+    let (zsh, bash) = (text("bx/zshrc.zsh"), text("bx/bashrc.bash"));
+    let at = |text: &str, needle: &str| text.find(needle).unwrap_or_else(|| panic!("{text}"));
+    assert!(
+        at(&zsh, "source ~/now") < at(&zsh, "# bx deferred"),
+        "{zsh}"
+    );
+    assert!(
+        at(&zsh, "# bx deferred") < at(&zsh, "source ~/late"),
+        "{zsh}"
+    );
+    assert!(!zsh.contains("# bx phase: completions"), "{zsh}");
+    assert!(!bash.contains("bx deferred"), "{bash}");
+    assert!(
+        at(&bash, "source ~/late") < at(&bash, "source ~/now"),
+        "{bash}"
+    );
+}
+
+#[test]
+fn a_terminal_plugin_is_refused_while_anything_would_load_after_it() {
+    let terminal = "[[plugin]]\nname = \"last\"\nsource = \"~/last\"\nterminal = true\n";
+    let load = |rest: &str| {
+        merge(
+            &[layer("bx.toml", LayerKind::Global, &format!("{rest}{terminal}")).unwrap()],
+            &home(),
+        )
+        .map(|_| ())
+        .map_err(|err| err.to_string())
+    };
+    let source = "[[source]]\nname = \"s\"\npath = \"~/s\"\ndefer = true\n";
+    for (entry, named) in [
+        (source, "source `s`"),
+        (
+            "[[activation]]\nname = \"a\"\ncommand = [\"a\"]\ndefer = true\n",
+            "activation `a`",
+        ),
+        (
+            "[[plugin]]\nname = \"p\"\nsource = \"~/p\"\ndefer = true\n",
+            "plugin `p`",
+        ),
+    ] {
+        let err = load(entry).expect_err(named);
+        assert!(
+            err.contains("plugin `last` claims the terminal slot"),
+            "{err}"
+        );
+        assert!(err.contains(&format!("{named} at bx.toml:1")), "{err}");
+        assert!(
+            err.contains("set `defer = true` on the plugin too"),
+            "{err}"
+        );
+    }
+    // Deferred itself it loads last again; and nothing deferred for zsh, or
+    // nothing enabled, leaves it where it was.
+    assert_eq!(load(""), Ok(()));
+    assert_eq!(load(&format!("{source}shells = [\"bash\"]\n")), Ok(()));
+    assert_eq!(load(&format!("{source}enabled = false\n")), Ok(()));
+    let both = format!("{source}{terminal}defer = true\n");
+    merge(
+        &[layer("bx.toml", LayerKind::Global, &both).unwrap()],
+        &home(),
+    )
+    .expect("the terminal plugin is deferred too");
+}

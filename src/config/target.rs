@@ -397,6 +397,9 @@ pub struct Activated {
     /// one guarded line that sources the activation's own file, and in
     /// bash's, one `eval` of a single-quoted literal holding the output.
     pub body: String,
+    /// Whether the file loads it once the first prompt is up
+    /// ([`crate::shell::defer`]): zsh's text alone.
+    pub defer: bool,
 }
 
 /// The interactive shell file, `~/.local/share/bx/zshrc.zsh`, rendered through

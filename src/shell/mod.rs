@@ -103,6 +103,13 @@
 //! registrations. [`bash`] holds both files, and the tests there
 //! run the file in bash to hold it to Invariant 2.
 //!
+//! # Deferred entries
+//!
+//! A source, an activation or a plugin marked `defer = true` leaves its phase
+//! in zsh's file for a section after the last one, which loads it once the
+//! first prompt is up ([`defer`]). That changes when a tool's cached output
+//! runs, never what it runs, and bx's own lines there start no process.
+//!
 //! # Activations
 //!
 //! A tool's own shell integration — `brew shellenv`, `mise activate zsh`,
@@ -123,6 +130,7 @@
 pub mod activation;
 pub mod alias;
 pub mod bash;
+pub mod defer;
 pub mod function;
 pub mod keybindings;
 pub mod placement;
@@ -451,6 +459,9 @@ pub struct Assembly {
     /// Each phase's contributions, in contribution order, indexed by the
     /// phase's position in [`Phase::ALL`].
     phases: [Vec<Contribution>; 11],
+    /// The contributions loaded once the first prompt is up, indexed the same
+    /// way ([`defer`]).
+    deferred: [Vec<Contribution>; 11],
 }
 
 impl Assembly {
@@ -475,10 +486,27 @@ impl Assembly {
         owner: impl Into<String>,
         body: impl Into<String>,
     ) -> Result<(), Error> {
+        self.contribute_when(false, phase, owner, body)
+    }
+
+    /// [`Assembly::contribute`], loaded once the first prompt is up when
+    /// `defer` ([`defer`]): after everything that is not deferred, in the same
+    /// phase order. The terminal slot is one slot, deferred or not.
+    ///
+    /// # Errors
+    ///
+    /// As [`Assembly::contribute`].
+    pub fn contribute_when(
+        &mut self,
+        defer: bool,
+        phase: Phase,
+        owner: impl Into<String>,
+        body: impl Into<String>,
+    ) -> Result<(), Error> {
         let owner = owner.into();
-        let slot = &mut self.phases[phase as usize];
+        let at = phase as usize;
         if phase == Phase::Terminal
-            && let Some(first) = slot.first()
+            && let Some(first) = self.phases[at].first().or(self.deferred[at].first())
         {
             return Err(Error::TerminalClaimed {
                 first: first.owner.clone(),
@@ -489,6 +517,11 @@ impl Assembly {
         if !body.is_empty() && !body.ends_with('\n') {
             body.push('\n');
         }
+        let slot = if defer {
+            &mut self.deferred[at]
+        } else {
+            &mut self.phases[at]
+        };
         slot.push(Contribution { owner, body });
         Ok(())
     }
@@ -497,11 +530,13 @@ impl Assembly {
     #[cfg(test)]
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.phases.iter().flatten().all(|c| c.body.is_empty())
+        let mut all = self.phases.iter().chain(&self.deferred).flatten();
+        all.all(|c| c.body.is_empty())
     }
 
     /// The file's bytes: the header, then each phase that holds content, in
-    /// [`Phase::ALL`]'s order, under its heading.
+    /// [`Phase::ALL`]'s order, under its heading, then what loads once the
+    /// first prompt is up.
     #[must_use]
     pub fn render(&self) -> String {
         let mut out = String::from(HEADER);
@@ -515,6 +550,10 @@ impl Assembly {
                 out.push_str(&contribution.body);
             }
         }
+        let deferred = Phase::ALL
+            .iter()
+            .flat_map(|phase| &self.deferred[*phase as usize]);
+        out.push_str(&defer::render(deferred.map(|c| c.body.as_str())));
         out
     }
 }

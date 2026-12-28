@@ -157,6 +157,7 @@ use super::path::PathEntry;
 use super::plugin::{self, PluginDecl};
 use super::secrets::Secrets;
 use super::shell_options::ShellOptions;
+use super::shells::{Shell, Shells};
 use super::source::SourceDecl;
 use super::target::Target;
 use super::tool::ToolDecl;
@@ -308,6 +309,9 @@ pub fn merge(layers: &[Layer], home: &Path) -> Result<Config, Error> {
     // terminal claimants are a defect in the configuration as a whole.
     let plugins = plugins.into_enabled();
     plugin::check_terminal(&plugins)?;
+    let sources = sources.into_enabled();
+    let activations = activations.into_enabled();
+    check_deferred(&plugins, &sources, &activations)?;
 
     let values = values.into_entries();
     let resolved = ResolvedValues::resolve(values.clone(), &assignments, home)?;
@@ -349,9 +353,9 @@ pub fn merge(layers: &[Layer], home: &Path) -> Result<Config, Error> {
         // Nor to a plugin.
         plugins,
         // Nor to a declared optional source.
-        sources: sources.into_enabled(),
+        sources,
         // Nor to a tool activation.
-        activations: activations.into_enabled(),
+        activations,
         // Nor to a declared tool.
         tools: tools.into_enabled(),
         // Nor to an overlay; each one kept here adds to a target this
@@ -377,6 +381,29 @@ pub fn merge(layers: &[Layer], home: &Path) -> Result<Config, Error> {
         path_gates: Vec::new(),
         gated: Vec::new(),
     })
+}
+
+/// Refuse a terminal plugin that anything zsh defers would load after
+/// ([`plugin::check_deferred`]), over the entries the layers left enabled.
+fn check_deferred(
+    plugins: &[PluginDecl],
+    sources: &[SourceDecl],
+    activations: &[ActivationDecl],
+) -> Result<(), Error> {
+    let zsh = |shells: Shells| shells.includes(Shell::Zsh);
+    let activations = activations
+        .iter()
+        .filter(|a| a.defer && zsh(a.shells))
+        .map(|a| (format!("activation `{}`", a.name), &a.origin));
+    let sources = sources
+        .iter()
+        .filter(|s| s.defer && zsh(s.shells))
+        .map(|s| (format!("source `{}`", s.name), &s.origin));
+    let others = plugins
+        .iter()
+        .filter(|p| p.defer && p.enabled)
+        .map(|p| (format!("plugin `{}`", p.name), &p.origin));
+    plugin::check_deferred(plugins, activations.chain(sources).chain(others))
 }
 
 /// Keep the overlays that add to a target declared on this machine.

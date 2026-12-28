@@ -8,6 +8,7 @@
 //! phase   = "activations"                       # default "plugins"
 //! when    = "interactive"                       # optional; gates the line
 //! shells  = ["zsh"]                             # optional; default every shell
+//! defer   = false                               # default false; see [`super::defer`]
 //! enabled = true                                # default true
 //! ```
 //!
@@ -177,6 +178,7 @@ fn resolve_one(decl: &SourceDecl, values: &ResolvedValues) -> Result<Resolution<
                     path,
                     phase: decl.phase,
                     when: decl.when.clone(),
+                    defer: decl.defer,
                     origin: decl.origin.clone(),
                 }));
             };
@@ -230,7 +232,8 @@ pub fn contribute(
             let body = source.render_in(shell, decide);
             if !body.is_empty() {
                 // No source loads in the terminal slot, so this never refuses.
-                let _ = assembly.contribute(source.phase, source.name.clone(), body);
+                let defer = source.defer && shell == Shell::Zsh;
+                let _ = assembly.contribute_when(defer, source.phase, source.name.clone(), body);
                 wrote = true;
             }
         }
@@ -313,6 +316,7 @@ pub(crate) mod tests {
             path: path.to_string(),
             phase,
             when: when.map(|w| When::parse(w).expect("a condition")),
+            defer: false,
             origin: origin(1),
         }
     }
@@ -342,6 +346,7 @@ pub(crate) mod tests {
                     when: Some(When::Interactive),
                     shells: Shells::EVERY,
                     enabled: true,
+                    defer: false,
                     origin: origin(1),
                 },
                 SourceDecl {
@@ -351,6 +356,7 @@ pub(crate) mod tests {
                     when: None,
                     shells: Shells::only(Shell::Zsh),
                     enabled: false,
+                    defer: false,
                     origin: origin(6),
                 },
             ]

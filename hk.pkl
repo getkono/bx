@@ -7,7 +7,9 @@ amends "package://github.com/jdx/hk/releases/download/v1.57.0/hk@1.57.0#/Config.
 // output), then checks shell scripts (shellcheck), workflows (actionlint) and
 // file length (line-check); pre-push is the final gate (format-check, clippy,
 // tests, coverage).
-// Every check step calls the mise task CI calls, so a gate has one definition.
+// Every check step calls a mise task. CI runs the same gates through vibe-check
+// (vibe-check.toml), which calls the shellcheck and coverage tasks themselves
+// and its own builtin checks for the rest, and through ci.yml.
 // cargo fmt/clippy operate on the whole workspace, so the *.rs glob only gates
 // *whether* a step runs — the commands take no file arguments. `depends`
 // serialises the steps within each hook.
@@ -41,7 +43,7 @@ hooks {
       }
       // install.sh runs on machines with nothing else on them; a shell bug
       // there is the one bug a user cannot work around. The task names every
-      // script, the same list CI checks.
+      // script, and CI runs the same task.
       ["shellcheck"] {
         glob = List("*.sh", "scripts/*", "bench/stubs/*")
         check = "mise run shellcheck"

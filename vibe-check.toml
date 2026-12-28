@@ -1,34 +1,44 @@
-# vibe-check configuration, mirroring what .github/workflows/ci.yml checks.
-# Every key is documented by `vibe-check schema`.
+# The checks .github/workflows/vibe-check.yml gates on; what vibe-check cannot
+# check is in .github/workflows/ci.yml. Every key is documented by
+# `vibe-check schema`.
 version = 1
 
 [rust]
-fmt = true            # ci.yml check: mise run format-check (cargo fmt --check)
-clippy = true         # ci.yml check: cargo clippy --all-targets -- -D warnings
-test = "cargo"        # ci.yml check: cargo test (not nextest)
-features = "default"  # no feature gates; CI never passes --all-features
-docs = true           # ci.yml check: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
-deny = false          # CI runs no cargo-deny, and the repo has no deny.toml
-advisories = false    # CI runs no advisory scan
+fmt = true            # cargo fmt --check
+clippy = true         # cargo clippy --all-targets, warnings denied
+test = "cargo"        # cargo test, as `mise run test` runs it
+features = "default"  # no feature gates
+docs = true           # cargo doc --no-deps, warnings denied
+deny = false          # no deny.toml, so there is no license or source policy to hold
+advisories = true     # blocks only on an advisory the merge base does not have
 msrv = false          # no rust-version declared; toolchain floats on stable
-semver = false        # publish = false; no semver check in CI
+semver = false        # publish = false
 powerset = false      # no feature gates
-unused-deps = false   # CI runs no unused-dependency check
-coverage = 80         # ci.yml coverage: cargo llvm-cov --fail-under-lines 80
+unused-deps = false
+# No `coverage` key: rust.coverage cannot leave src/main.rs out of the
+# percentage, so repo.command.coverage below runs the mise task that does.
 
 [repo]
-commits = "conventional"   # ci.yml commit-lint: convco check base..head
-actions = ["actionlint"]   # ci.yml shell: mise run actionlint (no zizmor in CI)
+commits = "conventional"   # convco, over the pull request's own commits
+actions = ["actionlint"]   # no zizmor: ci.yml's actions are not pinned to commit SHAs
 shell = ["shellcheck"]     # only *.sh and *.bash files; repo.command.shellcheck covers the rest
-toml = "none"              # CI runs no TOML formatter
-typos = false              # CI runs no spell check
-deps = "none"              # CI runs no dependency vulnerability scan
+toml = "none"              # hand-aligned comments, which a formatter would move
+typos = false              # identifiers and shell key names read as misspellings
+deps = "none"              # rust.advisories already scans Cargo.lock, the one lockfile
 
-# ci.yml shell: mise run shellcheck. The builtin above selects files by
-# extension, so it misses the extensionless bench stubs and scripts/. This runs
-# the same task CI does, over the task's own file list. `mise exec` installs
-# shellcheck alone; without MISE_AUTO_INSTALL=false, `mise run` would then
-# install every other tool in mise.toml, building some from source.
+# The task pre-commit runs, over the task's own file list. The builtin above
+# selects files by extension, so it misses the extensionless bench stubs and
+# scripts/. `mise exec` installs shellcheck alone; without
+# MISE_AUTO_INSTALL=false, `mise run` would then install every other tool in
+# mise.toml, building some from source.
 [[repo.command]]
 name = "shellcheck"
 command = ["mise", "exec", "shellcheck", "--", "env", "MISE_AUTO_INSTALL=false", "mise", "run", "shellcheck"]
+
+# The task pre-push runs: at least 80% of lines, with src/main.rs left out so
+# logic moved there counts toward nothing. It writes lcov.info, which the
+# workflow uploads.
+[[repo.command]]
+name = "coverage"
+command = ["mise", "exec", "aqua:taiki-e/cargo-llvm-cov", "--", "env", "MISE_AUTO_INSTALL=false", "mise", "run", "coverage"]
+group = "cargo"

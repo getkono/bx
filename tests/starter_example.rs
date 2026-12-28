@@ -1,4 +1,4 @@
-//! The starter configuration in `examples/starter`, copied as the README says
+//! The starter configuration in `examples/starter`, copied as docs/reference.md says
 //! and applied by the real binary to a throwaway home.
 //!
 //! Nothing else exercises this example: the acceptance suite and the bench both
@@ -258,7 +258,7 @@ fn an_inputrc_already_there_is_not_overwritten() {
     let stdout = String::from_utf8_lossy(&applied.stdout);
     assert!(stdout.contains("1 conflict"), "{stdout}");
 
-    // The way out the README gives: delete the [keybindings] from the copy.
+    // The way out docs/reference.md gives: delete the [keybindings] from the copy.
     // It is the manifest's last section.
     let manifest = std::fs::read_to_string(machine.home.child(".config/bx/bx.toml"))
         .expect("the copied manifest");

@@ -20,6 +20,10 @@ changelog_update = true
 # Cut a GitHub Release (with generated notes) and a `v{version}` git tag per
 # release. The tag name is referenced by the binary build job, so pin it.
 git_release_enable = true
+# As a draft: the workflow's upload-assets job publishes it once every binary is
+# attached. `releases/latest`, which install.sh asks, never names a draft, so a
+# failed build leaves the previous release as the one people install.
+git_release_draft = true
 git_tag_enable = true
 git_tag_name = "v{{ version }}"
 

@@ -2,9 +2,6 @@
 # Every key is documented by `vibe-check schema`.
 version = 1
 
-# bench/fixtures and examples hold sample dotfile trees, not code to check.
-ignore-paths = ["bench/fixtures", "examples"]
-
 [rust]
 fmt = true            # ci.yml check: mise run format-check (cargo fmt --check)
 clippy = true         # ci.yml check: cargo clippy --all-targets -- -D warnings
@@ -22,7 +19,16 @@ coverage = 80         # ci.yml coverage: cargo llvm-cov --fail-under-lines 80
 [repo]
 commits = "conventional"   # ci.yml commit-lint: convco check base..head
 actions = ["actionlint"]   # ci.yml shell: mise run actionlint (no zizmor in CI)
-shell = ["shellcheck"]     # ci.yml shell: mise run shellcheck (no shfmt in CI)
+shell = ["shellcheck"]     # only *.sh and *.bash files; repo.command.shellcheck covers the rest
 toml = "none"              # CI runs no TOML formatter
 typos = false              # CI runs no spell check
 deps = "none"              # CI runs no dependency vulnerability scan
+
+# ci.yml shell: mise run shellcheck. The builtin above selects files by
+# extension, so it misses the extensionless bench stubs and scripts/. This runs
+# the same task CI does, over the task's own file list. `mise exec` installs
+# shellcheck alone; without MISE_AUTO_INSTALL=false, `mise run` would then
+# install every other tool in mise.toml, building some from source.
+[[repo.command]]
+name = "shellcheck"
+command = ["mise", "exec", "shellcheck", "--", "env", "MISE_AUTO_INSTALL=false", "mise", "run", "shellcheck"]

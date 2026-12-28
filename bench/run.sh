@@ -35,6 +35,10 @@
 #   prompt    zsh only: the same two homes as zsh's net, each timed to its
 #             first prompt, so precmd hooks and the prompt's expansion count.
 #             Reported, never gated, as net is.
+#   terminal  zsh only: bx's home, and the same with every entry but starship
+#             `defer = true`, each timed on a terminal to the prompt it takes
+#             keys at (terminal.py), idle and with every CPU busy. Reported,
+#             never gated.
 #
 # And, gated, invariant 6 traced on the running shells: any process started
 # while bx's own startup lines ran alone, which must be none, and the files
@@ -51,11 +55,13 @@
 #   BX_BENCH_ROUNDS interleaved rounds the overhead is measured in, each
 #                 starting either fixture twice (default: BX_BENCH_RUNS / 2,
 #                 rounded up)
+#   BX_BENCH_TERMINAL_RUNS starts per home and load on a terminal (default: 20)
 
 set -eu
 
 BUDGET_MS="${BX_BUDGET_MS:-5}"
 RUNS="${BX_BENCH_RUNS:-50}"
+TERMINAL_RUNS="${BX_BENCH_TERMINAL_RUNS:-20}"
 ROUNDS="${BX_BENCH_ROUNDS:-$(((RUNS + 1) / 2))}"
 SHELLS="zsh bash"
 [ "$ROUNDS" -ge 1 ] 2>/dev/null || {
@@ -228,7 +234,13 @@ bx() { # bx <home> <args>: the real binary, in that home, with nothing inherited
 }
 # The same home again, applied while the tools print their captured output.
 cp -R "${WORK}/bx" "${WORK}/bx-real"
-for home in bx bx-real; do
+# And again, with everything but the prompt loaded after it.
+cp -R "${WORK}/bx" "${WORK}/bx-defer-real"
+awk '{ print }
+	/^\[\[/ { section = $0 }
+	/^name / && !/"starship"/ && section ~ /activation|plugin/ { print "defer = true" }
+' "${BENCH_DIR}/fixtures/bx/modules/shell.toml" >"${WORK}/bx-defer-real/.config/bx/modules/shell.toml"
+for home in bx bx-real bx-defer-real; do
 	bx "$home" apply --yes
 	# Converged, so what is measured is exactly what bx leaves in place.
 	bx "$home" plan
@@ -246,6 +258,10 @@ for marker in _mise_hook_precmd prompt_starship_precmd __zoxide_hook fzf-file-wi
 		exit 1
 	}
 done
+grep -qsF 'BX_DEFERRED=( e1 e2 e3 e4 e5)' "${WORK}/bx-defer-real/.local/share/bx/zshrc.zsh" || {
+	echo "error: bx deferred no entries to measure." >&2
+	exit 1
+}
 # And zsh loads each output compiled, as a zsh start does: bx wrote the
 # wordcode beside every activation file, in both homes.
 for f in $(activations bx zsh) $(activations bx-real zsh); do
@@ -633,6 +649,10 @@ for sh in $SHELLS; do
 		run spawn "$sh" 5 "--min-runs ${RUNS}" "$GATED" bx
 	}
 done
+
+echo "Measuring zsh to the prompt it takes keys at, on a terminal..."
+BX_BENCH_CAPTURED="$CAPTURED" python3 "${BENCH_DIR}/terminal.py" "${RESULTS}/terminal-zsh.json" \
+	"$TERMINAL_RUNS" "$SEARCH" "bx=${WORK}/bx-real" "deferred=${WORK}/bx-defer-real"
 
 # The gate. A macOS runner's zsh baseline is 35-40 ms, so the same generated
 # files can read well under the budget on one runner and just over it on the

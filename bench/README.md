@@ -120,6 +120,15 @@ spawning. `RPROMPT` is drawn only by the line editor,
 which a start without a terminal does not run, so its spawn is not counted.
 **Reported, never gated**, as `net` is.
 
+**`terminal`** — zsh only: bx's home with the real output, and the same home
+with every entry but starship marked `defer = true`, each started on a
+pseudo-terminal by `terminal.py` and timed until its line editor takes keys.
+That is the wait a person feels, and the only measurement where a deferral
+shows: with no terminal a deferred entry loads in place. The two homes take
+turns, first on the machine as it is and then with one busy loop per CPU.
+**Reported, never gated**, as `net` is. `BX_BENCH_TERMINAL_RUNS` (default 20)
+sets the starts per home and load.
+
 **`spawn`** — on macOS only, where the gated `overhead` is bx's own share: the
 bx home against `own`, the same home without the stub starship's continuation
 spawn, so what that spawn costs. **Reported, never gated**, as a blue line: the
@@ -219,6 +228,7 @@ a config repo but its layers and the bodies they name.
 
 ```
 run.sh                    the harness
+terminal.py               the timing on a terminal, which hyperfine cannot do
 fixtures/baseline/        the account's own zshrc and bashrc, no integrations
 fixtures/bx/              the example configuration, applied into a copy of baseline
 fixtures/legacy/          baseline + eval "$(tool init)" per tool

@@ -1,0 +1,14 @@
+# What a person must have read before a release. Changes here need a signature too.
+
+# The branch `countersign` opens for review.
+base = "origin/master"
+
+# Reported when they change, but never block a release.
+warn = []
+
+# Files a tool writes, like lock files. Nobody signs them: review the dependencies they pin instead.
+generated = []
+
+# [scope.core]
+# paths = ["crates/core/**"]
+# ignore = ["**/CHANGELOG.md"]

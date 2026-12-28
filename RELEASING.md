@@ -32,8 +32,11 @@ Rust toolchain on it yet. `release-plz.toml` therefore sets `publish = false`
 with `git_only = true`, so versions are detected from git tags instead of the
 registry.
 
-## Optional secret
+## Release app
 
-`RELEASE_PLZ_TOKEN` is not required. Without it the workflow falls back to
-`GITHUB_TOKEN`, so CI does not run on the release PR, branch protection cannot
-gate it, and the Release shows `github-actions` as author.
+A GitHub App installed on this repository only opens the release PR, because CI
+does not start on a PR opened with `GITHUB_TOKEN`. It has Contents and Pull
+requests write. The workflow reads its client ID from the
+`RELEASE_APP_CLIENT_ID` variable and its key from the `RELEASE_APP_PRIVATE_KEY`
+secret; without them no release PR is opened. The release itself uses
+`GITHUB_TOKEN`.

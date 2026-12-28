@@ -458,6 +458,17 @@ says what the budget covers.
   instead of parsing the text again. A zsh of another version, or one with
   no `.zwc`, reads the file itself. bash keeps one `eval` of the text, as it
   has no compiled form to gain.
+- What need not come before the prompt can come after it. `defer = true` on an
+  `[[activation]]`, a `[[source]]` or a `[[plugin]]` has zsh load it once the
+  first prompt is up and taking keys, one entry at a time, letting a key you
+  type through between two. A command you enter first waits for the rest, so it
+  still finds what a tool manager puts on `PATH`, and a shell that shows no
+  prompt (`zsh -c`) loads everything in place. Deferred entries keep their
+  order but load after everything else, so once any is deferred a
+  `terminal = true` plugin must be too. The file is sourced inside a function:
+  one that declares a global with a bare `typeset` needs `typeset -g`, or is
+  not one to defer. bash has no hook to load behind a prompt, and loads such an
+  entry in its place.
 - Beyond what your tools' output runs, the one process a shell ever starts on
   its own is an external's background
   check, after the first prompt, and only for an external you set to

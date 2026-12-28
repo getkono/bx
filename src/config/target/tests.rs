@@ -1023,6 +1023,7 @@ mod interactive {
             source: source.to_string(),
             terminal,
             enabled: true,
+            defer: false,
             origin: super::super::super::Origin {
                 file: PathBuf::from("/repo/bx.toml"),
                 line,
@@ -1248,6 +1249,7 @@ mod interactive {
             path: path.to_string(),
             phase,
             when: when.map(|w| crate::config::when::When::parse(w).expect("a condition")),
+            defer: false,
             origin: super::super::super::Origin {
                 file: PathBuf::from("/repo/bx.toml"),
                 line: 1,
@@ -1354,6 +1356,7 @@ mod interactive {
                 shells: crate::config::shells::Shells::EVERY,
                 phase: *phase,
                 enabled: true,
+                defer: false,
                 origin: super::super::super::Origin {
                     file: PathBuf::from("/repo/bx.toml"),
                     line: 1,

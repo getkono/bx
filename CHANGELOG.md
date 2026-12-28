@@ -9,6 +9,20 @@ Conventional Commit messages.
 
 ## [Unreleased]
 
+## [0.1.8](https://github.com/getkono/bx/compare/v0.1.7...v0.1.8) - 2026-12-28
+
+### Fixed
+
+- *(deps)* raise age to 0.13 past its three advisories ([#479](https://github.com/getkono/bx/pull/479))
+- *(deps)* move serde_json and rustix past their advisories ([#478](https://github.com/getkono/bx/pull/478))
+
+### Other
+
+- lead with trust and review, and harden the release behind it ([#480](https://github.com/getkono/bx/pull/480))
+- init countersign
+- replace the checks vibe-check covers with a vibe-check job ([#476](https://github.com/getkono/bx/pull/476))
+- trial vibe-check side by side ([#471](https://github.com/getkono/bx/pull/471))
+
 ## [0.1.7](https://github.com/getkono/bx/compare/v0.1.6...v0.1.7) - 2026-12-28
 
 ### Added

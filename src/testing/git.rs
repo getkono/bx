@@ -9,10 +9,15 @@ use crate::plan::tests::{env, seed};
 use crate::testing::GuardedHome;
 
 /// `git` for a test: the tempdir home's configuration and nothing from the
-/// system's, so a developer's `/etc/gitconfig` cannot change the result.
+/// system's, so a developer's `/etc/gitconfig` cannot change the result, nor
+/// can settings injected through the environment, which outrank every file: a
+/// check runner that turns signing off that way would undo a test that turns
+/// it on.
 pub(crate) fn git(home: &Path) -> Git {
     Git::new(&env(home))
         .with_env("GIT_CONFIG_NOSYSTEM", "1")
+        .with_env("GIT_CONFIG_COUNT", "0")
+        .with_env("GIT_CONFIG_PARAMETERS", "")
         // The identity a commit `sync` makes is the user's; the test's
         // is fixed here rather than read from a home that has none.
         .with_env("GIT_AUTHOR_NAME", "bx test")

@@ -508,6 +508,22 @@ const GENERATED_RSA: &str = "ssh-rsa \
     X6rvyISeHBbCjZKBDWyp3W2ZW4wO1lwXsqjtJ7b4puVlZtKJGyA22Lukqyz+ylpToKTSb7IAiTTE1YB6bIR/OlgXa6VLSH4nQ\
     WMdH+W27toFBiQ1ETnXa3XpwHhYy5IdW/IsvthwhehmBXLt5PEjSdYgUsLucolpk7zOT896bURksZwsHdZSwg+deouIbJwYC0q\
     /WBS29taWZrk9sJlnxfJIoX86XRNrwkgNUqcKLIPilytmj4iDj7WFd5cZ05w8L22Rn/YC4D6c81EA8n5 bx-test";
+/// An `ssh-rsa` recipient of 8192 bits, the largest age accepts.
+const GENERATED_RSA_8192: &str = "ssh-rsa \
+    AAAAB3NzaC1yc2EAAAADAQABAAAEAQCGjfbVfPDOgsr2L5DLtHvQf5uYNkIX6fZgqvDyAHPmBm9HYOz6T8SS+5mL8304kp/yDhoS\
+    AhKq0KRHpAh/ryv+Na/xg5Zb+zWx/jOUELbEuL2d762hxQPNvc7nwSi7+pMXFfxbx1fVqy3QF7wPTJzIRn8VH0VY6SlInN+uK0UQ\
+    Nf51bL1sUoOZJjgEJmWNI6yL5fVTO19GvkbZAo1bMYFUX1XbVoAQXXlHGcUJ0TaKcPrGPE4wszUY5O1GW22K0gHr9Wyu8N6KCjJC\
+    MQnsT2cvyN6Cp1nvuinL59R2q8DCA8CAVUoEVxtKPLyuoGGmb80Qs9ggIx5bYqibDgU2hysxFHRZqbTIh/kNA9WXhaWH8BwRNPu3\
+    Ny5hOZzKdVpkTEcNaazy1D4YCUCpYKrxY4D0TstBeNgBMNH7voVDIkeefgvmGYRPvpgJlX1QHQ9psfEaJP8dZsuBPQDs1VbJjB1/\
+    YC1VRszlV+V9OlmrOnwJFhzaSUQQjSP5iKvW6gVv2orgE8giVW3pis1fosBtHw1R5K6c6cn0lyfEX4dBYH2pQvkKjZN/PHSidJ1B\
+    twa8gpUBuz53HzCiIeHEr0BzgGgNKVKdepSXSy4xzPF0DLHzaDUAWEY3bs6Z4d0VCSDDWGGi/ugb1GQfHSKKFcIIUuHDfa7E/6e8\
+    ldlFb5oyuLYtJX7cuSxV69P0ch6pftEgK2vB95Fog1aoJ0dN5WD0VUnp6oEuRULFyi9XEowvNKBr70pIgLsMC2H+0tDKuPRgRymB\
+    55+DIa3pv1fJ8WRSxZItNc1NAsIMI2DFvpT/ePrjPxCvKB0g8sZ/8bhr2CcfqSovT3Tq4fEbUa0zjCRMI1BQ6k4rF/uTyVLpE3pW\
+    tWa8buuJYOdFh/ni0tOJR7wUP6ZaS9vhC6I5sRBibyxd3+Mu9op5yYlwPJFYeBgimj7UlKu9dCysA7SPXmls07SUaKuaXvn3Fi6L\
+    76IjETsayJAzfbi1eHandP2YykqaM/KV6oBoF/FryjZ0uFORB746aruJB+XlYCdGU/4hIRSr245WAFNuMtahsyvCf6hxvDhqibRD\
+    gCE3ijtNfE2soobFil1/JZZxwphwuGQHT6arZVzS7zXQ0IhEFgnjKann2qYXcH+LLfJmxdlHagyxpAnbTv1NrDYLCMa2gR+IheF7\
+    oTvvVpkQpngqiQJ+cUT/tYmVDoeW4fkyY/4RDKa3WfRVjaxfcQgML1BSWmjLKCKqVCsKBkgH5GvP3E9lHYOKh+WQx4amt0EoG9qg\
+    SLt8VlJOtLJSHnXJHCG2cl7ny20hTt4uxn91yejTK6suFwBdtdDFjqwVCc/BXW0KGNEYRHl3uqZ+W1+9Xgy0Oba0fWGqp94H bx-test";
 /// The same, for a key type age cannot encrypt to.
 const GENERATED_ECDSA: &str = "ecdsa-sha2-nistp256 \
     AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBCzcgPkA2tbQYV9plP3TfCjVzSLMa390AJpJ59u8v56O\
@@ -521,7 +537,7 @@ const AGE_BAD_CHECKSUM: &str = "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2k
 fn an_age_recipient_accepts_age1_and_an_ssh_key() {
     assert_eq!(check(ValueKind::AgeRecipient, AGE).unwrap(), AGE);
     // age accepts an ssh recipient, and so does bx.
-    for ssh in [GENERATED_ED25519, GENERATED_RSA] {
+    for ssh in [GENERATED_ED25519, GENERATED_RSA, GENERATED_RSA_8192] {
         assert_eq!(check(ValueKind::AgeRecipient, ssh).as_deref(), Ok(ssh));
     }
 

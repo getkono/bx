@@ -9,6 +9,19 @@ Conventional Commit messages.
 
 ## [Unreleased]
 
+## [0.1.7](https://github.com/getkono/bx/compare/v0.1.6...v0.1.7) - 2026-12-28
+
+### Added
+
+- *(shell)* load entries marked defer after the first prompt
+
+### Other
+
+- open release pull requests as a GitHub App ([#473](https://github.com/getkono/bx/pull/473))
+- *(env-guard)* accept bun reading a backslash either way
+- *(bench)* time zsh to an interactive prompt on a terminal
+- float the Rust toolchain on latest stable ([#469](https://github.com/getkono/bx/pull/469))
+
 ## [0.1.6](https://github.com/getkono/bx/compare/v0.1.5...v0.1.6) - 2026-11-23
 
 ### Added

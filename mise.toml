@@ -90,7 +90,7 @@ description = "ShellCheck every shell script: the installer, the bench harness a
 run = "shellcheck install.sh bench/run.sh bench/stubs/gen.sh bench/stubs/fzf bench/stubs/mise bench/stubs/starship bench/stubs/zoxide scripts/line-check scripts/mutants-diff-filter scripts/mutants-census-summary"
 
 [tasks.actionlint]
-description = "Lint the GitHub Actions workflows (CI, pre-commit)"
+description = "Lint the GitHub Actions workflows (pre-commit)"
 run = "actionlint"
 
 [tasks.commit-check]

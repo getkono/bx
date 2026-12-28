@@ -4,11 +4,26 @@
 base = "origin/master"
 
 # Reported when they change, but never block a release.
-warn = []
+warn = ["**/Cargo.toml", "rust-toolchain.toml", "Cross.toml"]
 
 # Files a tool writes, like lock files. Nobody signs them: review the dependencies they pin instead.
-generated = []
+generated = ["**/Cargo.lock"]
 
-# [scope.core]
-# paths = ["crates/core/**"]
-# ignore = ["**/CHANGELOG.md"]
+# Code that writes to a home directory, or decides what may be written there.
+[scope.write-path]
+paths = [
+  "src/{fs,journal,state,recover,restore,env_guard}.rs",
+  "src/{fs,journal,state,recover,restore,env_guard}/**",
+]
+ignore = ["**/tests.rs", "**/tests/**"]
+
+# How bx reaches a machine, and what handles secrets on it.
+[scope.trust-edge]
+paths = [
+  "install.sh",
+  "src/upgrade.rs",
+  "src/secret.rs",
+  "build.rs",
+  "release-plz.toml",
+  ".github/workflows/release-plz.yml",
+]

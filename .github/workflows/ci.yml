@@ -1,9 +1,9 @@
 name: CI
 
 # The gates vibe-check has no check for: macOS, the line limit, action refs,
-# mutation testing and the startup budget. Formatting, lints, tests, coverage,
-# ShellCheck, actionlint and commit messages are vibe-check.yml's, configured
-# in vibe-check.toml.
+# mutation testing, the startup budget and the audit report. Formatting, lints,
+# tests, coverage, ShellCheck, actionlint and commit messages are
+# vibe-check.yml's, configured in vibe-check.toml.
 on:
   push:
     branches: [master]
@@ -173,6 +173,44 @@ jobs:
             esac
           done
           exit $status
+
+  audit-status:
+    name: Audit status
+    runs-on: ubuntu-latest
+    # Publishes which files in .countersign/config.toml's scopes a person has
+    # signed. It reports and never blocks on what is waiting; docs/AUDIT.md says
+    # when it becomes a gate.
+    permissions:
+      contents: read
+    env:
+      COUNTERSIGN: v0.1.0-rc.3
+      ARCHIVE: countersign-x86_64-unknown-linux-musl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # countersign needs the full history
+          persist-credentials: false
+      - name: Install countersign
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release download "$COUNTERSIGN" --repo getkono/countersign --pattern "$ARCHIVE.tgz"
+          gh attestation verify "$ARCHIVE.tgz" --repo getkono/countersign
+          tar xzf "$ARCHIVE.tgz"
+      - name: Report
+        run: |
+          status=0
+          "$RUNNER_TEMP/$ARCHIVE/countersign" check --report > "$RUNNER_TEMP/audit.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/audit.txt"
+          {
+            echo '## Audit status'
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/audit.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
   mutants:
     name: Mutation testing (diff, shard ${{ matrix.shard }}/12)

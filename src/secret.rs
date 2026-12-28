@@ -12,9 +12,10 @@
 //! `local.toml`, and [`DEFAULT_IDENTITY`] — the account's existing ssh ed25519
 //! key — when it names none. Either kind age reads is accepted:
 //!
-//! * an **age identity file**, one `AGE-SECRET-KEY-1…` per line, with blank
-//!   lines and `#` comments allowed, as `age-keygen` writes it; or the same
-//!   file encrypted with a passphrase, as `age -p` writes it;
+//! * an **age identity file**, one `AGE-SECRET-KEY-1…` or post-quantum
+//!   `AGE-SECRET-KEY-PQ-1…` key per line, with blank lines and `#` comments
+//!   allowed, as `age-keygen` writes it; or the same file encrypted with a
+//!   passphrase, as `age -p` writes it;
 //! * an **ssh private key** age supports, in the OpenSSH or PEM format `ssh-keygen`
 //!   writes, with or without a passphrase.
 //!

@@ -535,7 +535,7 @@ pub(super) fn seal(home: &GuardedHome, recipient: &str, plaintext: &[u8]) {
 
 /// A fresh age identity, written where `local.toml` names it.
 pub(super) fn age_identity(home: &GuardedHome) -> String {
-    let key = age::x25519::Identity::generate();
+    let key = crate::secret::tests::x25519_identity();
     home.write(
         ".config/age/key.txt",
         age::secrecy::ExposeSecret::expose_secret(&key.to_string()),

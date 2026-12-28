@@ -59,17 +59,7 @@ indicatif = "0.18.6"
 # The default identity is the user's existing ssh ed25519 key, which age
 # supports natively — hence the `ssh` feature. `armor` reads the ASCII-armored
 # form (`age -a`) as well as the binary one; it adds no crate.
-#
-# age 0.12 pins majors with open advisories; 0.13 clears all three (#477).
-# Until then:
-# - rsa, RUSTSEC-2023-0071 (timing): reached only by decrypting with an
-#   `ssh-rsa` identity. age blinds that operation, and bx runs it locally, not
-#   as a service an attacker can query. The risk is reduced, not gone.
-# - crypto-bigint, RUSTSEC-2026-0387 (timing): used by age's `tag` and `tagpq`
-#   recipients, which bx never uses.
-# - curve25519-dalek, RUSTSEC-2026-0620 (wrong AVX-512 results): 4.x enables
-#   that backend only on a nightly compiler, and bx builds on stable.
-age = { version = "0.12.1", features = ["armor", "ssh"] }
+age = { version = "0.13.0", features = ["armor", "ssh"] }
 # Machine-owned state (ledger, fingerprints, write-ahead journal). MessagePack,
 # not JSON: same data model, but length-prefixed rather than delimited and with
 # a native binary type, so restore hashes and file modes need no base64.

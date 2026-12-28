@@ -532,6 +532,10 @@ fn is_ssh_public_key(text: &str) -> bool {
 /// accepts: the bech32 checksum and key length of an `age1…` string, and an
 /// ssh key type age supports, which leaves out the `ecdsa-*` and `sk-*` keys an
 /// `ssh-key` value admits.
+#[expect(
+    deprecated,
+    reason = "age prefers its post-quantum recipients; users' existing X25519 and ssh ones stay accepted"
+)]
 pub(crate) fn is_recipient(text: &str) -> bool {
     text.parse::<age::x25519::Recipient>().is_ok() || text.parse::<age::ssh::Recipient>().is_ok()
 }

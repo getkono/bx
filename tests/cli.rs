@@ -689,6 +689,10 @@ fn d1_a_secret_is_listed_planned_without_its_plaintext_and_applied_private() {
     use std::os::unix::fs::PermissionsExt as _;
 
     let home = guarded_home();
+    #[expect(
+        deprecated,
+        reason = "age prefers its post-quantum identities; users' existing X25519 ones stay readable"
+    )]
     let key = age::x25519::Identity::generate();
     std::fs::create_dir_all(home.child(".config/age")).expect("~/.config/age");
     std::fs::write(

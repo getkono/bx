@@ -123,6 +123,10 @@ fn secret_list_asks_for_the_passphrase_on_the_terminal_and_unlocks_with_it() {
 fn seed(home: &GuardedHome) {
     use age::secrecy::ExposeSecret as _;
 
+    #[expect(
+        deprecated,
+        reason = "age prefers its post-quantum identities; users' existing X25519 ones stay readable"
+    )]
     let key = age::x25519::Identity::generate();
     let mut locked = age::scrypt::Recipient::new(PASSPHRASE.into());
     // The lowest work factor, so unlocking costs the test nothing.

@@ -378,8 +378,21 @@ ffxbALZN3JpDBBEk8TeZk55mo+jjJlOtAf63Q=
     /// What unlocks [`LOCKED_SSH_KEY`].
     pub(crate) const LOCKED_PASSPHRASE: &str = "correct horse";
 
+    /// A fresh X25519 age identity, the kind `age-keygen` has always made.
+    #[expect(
+        deprecated,
+        reason = "age prefers its post-quantum identities; users' existing X25519 ones stay readable"
+    )]
+    pub(crate) fn x25519_identity() -> age::x25519::Identity {
+        age::x25519::Identity::generate()
+    }
+
     /// `plaintext` encrypted to the recipient spelled `recipient`, which is an
     /// `age1…` recipient or an ssh public key.
+    #[expect(
+        deprecated,
+        reason = "age prefers its post-quantum recipients; users' existing X25519 and ssh ones stay accepted"
+    )]
     pub(crate) fn encrypt_to(recipient: &str, plaintext: &[u8]) -> Vec<u8> {
         let recipient: Box<dyn age::Recipient> = match recipient.parse::<age::x25519::Recipient>() {
             Ok(age) => Box::new(age),
@@ -447,7 +460,7 @@ ffxbALZN3JpDBBEk8TeZk55mo+jjJlOtAf63Q=
     #[test]
     fn an_age_identity_decrypts_binary_and_armored_secrets() {
         let home = guarded_home();
-        let key = age::x25519::Identity::generate();
+        let key = x25519_identity();
         let file = home.write(
             "id",
             &format!(
@@ -467,8 +480,8 @@ ffxbALZN3JpDBBEk8TeZk55mo+jjJlOtAf63Q=
     #[test]
     fn an_identity_file_with_two_keys_decrypts_a_secret_for_the_second() {
         let home = guarded_home();
-        let first = age::x25519::Identity::generate();
-        let second = age::x25519::Identity::generate();
+        let first = x25519_identity();
+        let second = x25519_identity();
         let spelled = |key: &age::x25519::Identity| {
             age::secrecy::ExposeSecret::expose_secret(&key.to_string()).to_string()
         };
@@ -497,6 +510,47 @@ ffxbALZN3JpDBBEk8TeZk55mo+jjJlOtAf63Q=
             decrypt(&ciphertext, &file, "~/id", Unlock::Ask(&mut ask)).expect("decrypts"),
             b"ssh\n"
         );
+    }
+
+    /// A throwaway 2048-bit ssh RSA key made for these tests and nothing else.
+    const RSA_KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAABFwAAAAdzc2gtcn
+NhAAAAAwEAAQAAAQEA5sX83PY5wk/+LxV6C+VRW5mU7bknDn/sA1+SYoNJurufkXXVRcLB
+29MZsfv70c6KkgOtBY/1jK+qKzJzHhgiEQ8sIXBLoB7nkgEeUW9tuboFJ1TxXnnxDHy+OO
+RRZcSsEmZWiIOiVrPVBoR0q6uPvIZZL5uHFYkHJXnarNxpOfl6NN30i65QKmgrVyxGTFWq
+vB48/PgzHuQ59R19vOeAndS7YFX19xH7r1lDDT9FVqb+/69rDJknMRrvERa5O9Oy2rfDxP
+GEHeRszSgvw37xvk+O/0GOYjdNHshC2jUuVXAILtk2yvYAZW7NyiQuw0wPbwdC/JlWEsxW
+h4I95y9BowAAA8jirstC4q7LQgAAAAdzc2gtcnNhAAABAQDmxfzc9jnCT/4vFXoL5VFbmZ
+TtuScOf+wDX5Jig0m6u5+RddVFwsHb0xmx+/vRzoqSA60Fj/WMr6orMnMeGCIRDywhcEug
+HueSAR5Rb225ugUnVPFeefEMfL445FFlxKwSZlaIg6JWs9UGhHSrq4+8hlkvm4cViQcled
+qs3Gk5+Xo03fSLrlAqaCtXLEZMVaq8Hjz8+DMe5Dn1HX2854Cd1LtgVfX3EfuvWUMNP0VW
+pv7/r2sMmScxGu8RFrk707Lat8PE8YQd5GzNKC/DfvG+T47/QY5iN00eyELaNS5VcAgu2T
+bK9gBlbs3KJC7DTA9vB0L8mVYSzFaHgj3nL0GjAAAAAwEAAQAAAQAImS2OkWazMeYkx0uT
+VY7Tog7K/Aro/uTXy//5HK7VaXfiDxO3CYZ4lCPRHl7nwSbSQZcjmGq2kbWo7gnHqsWGK4
+cM6JFgx2tVuiXw3yfQSOPimccef95L2qVUcFQEvdsIGnkJ6sGp3QHIauH/+CCfDnBp64UR
+IoMPfJFPFIKf2XTQ3wi7pKIYdeTP72Gj3MfBDgcxiELGYMWz2thaYm6VlM8pRYo8GpoeGR
+aQn10aGR0zYkmVOdRdXl+1H5lfhRyD6QJXpYDpjvQOPA77yFrEeQ9CC7/j/4dAPm2SMqoB
+oiC/k0s+VGMlZlGf+o1Q05arn1GOo3B7H+NAJxtWtMatAAAAgQC4N2Gl2PBidcLp5ORlRx
+VPgUc7biSrvkXrHEyE7KY+kYMXOhEcupVf8FAlVQ3Cc3liLakd2Fk6olAvDVOLfAALWOXC
+fJihEnbkCKBrs3ellGQADN/eL9xTmcjtje8yRlRTqpYR3w0rSPoneyBHrTKTE0UdIOz5Tm
+R+694ZDWbuygAAAIEA+bXJDtjhmq+WTaALEHB8ykKfmM+jRylsjKOaEUQFtwK3uNg7ZCi2
+C6S7dfYDrip6Dq2LnFATF5ef8daWjrDyf1GPrR+o6NnV8leUMdtUYuazfelAAUrKy4Ov5Q
+Qu3njjXX0f7Xt5NHdBl2l9Wk8WJafT6EXixtlv/Qtaz5lQz8UAAACBAOyWF5PD9HPyBezU
+hE+AWSugbixJfGEDymMCTWRpEuP4unzsSqM/KnKh+5SK9x/aHb2dItmadcisJtkBwB5Vbk
+a8j2qAL8nTUOZIw8sKo/BpyonrbE036kCYLQWVR3urriho/u+kex8o/r+iI+PF8V25yEb0
+vk4YPsxHnAxIFzpHAAAAC2J4LXRlc3QtcnNhAQIDBAUGBw==
+-----END OPENSSH PRIVATE KEY-----
+";
+    /// [`RSA_KEY`]'s public half.
+    const RSA_PUB: &str = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDmxfzc9jnCT/4vFXoL5VFbmZTtuScOf+wDX5Jig0m6u5+RddVFwsHb0xmx+/vRzoqSA60Fj/WMr6orMnMeGCIRDywhcEugHueSAR5Rb225ugUnVPFeefEMfL445FFlxKwSZlaIg6JWs9UGhHSrq4+8hlkvm4cViQcledqs3Gk5+Xo03fSLrlAqaCtXLEZMVaq8Hjz8+DMe5Dn1HX2854Cd1LtgVfX3EfuvWUMNP0VWpv7/r2sMmScxGu8RFrk707Lat8PE8YQd5GzNKC/DfvG+T47/QY5iN00eyELaNS5VcAgu2TbK9gBlbs3KJC7DTA9vB0L8mVYSzFaHgj3nL0Gj bx-test-rsa";
+
+    #[test]
+    fn an_ssh_rsa_key_decrypts_a_secret() {
+        let home = guarded_home();
+        let file = home.write("id", RSA_KEY);
+        let ciphertext = encrypt_to(RSA_PUB, b"rsa\n");
+
+        assert_eq!(never(&ciphertext, &file).expect("decrypts"), b"rsa\n");
     }
 
     #[test]
@@ -544,7 +598,7 @@ ffxbALZN3JpDBBEk8TeZk55mo+jjJlOtAf63Q=
     #[test]
     fn a_passphrase_encrypted_age_identity_is_locked_too() {
         let home = guarded_home();
-        let key = age::x25519::Identity::generate();
+        let key = x25519_identity();
         let secret = age::secrecy::ExposeSecret::expose_secret(&key.to_string()).to_string();
         let locked = passphrase_encrypted(format!("{secret}\n").as_bytes(), "pass");
         let file = home.child("id");
@@ -575,7 +629,7 @@ ffxbALZN3JpDBBEk8TeZk55mo+jjJlOtAf63Q=
     #[test]
     fn an_age_identity_file_is_read_alike_plain_and_passphrase_encrypted() {
         let home = guarded_home();
-        let key = age::x25519::Identity::generate();
+        let key = x25519_identity();
         let secret = age::secrecy::ExposeSecret::expose_secret(&key.to_string()).to_string();
         let ciphertext = encrypt_to(&key.to_public().to_string(), b"age\n");
         let bytes = |text: String| text.into_bytes();
@@ -662,9 +716,7 @@ ffxbALZN3JpDBBEk8TeZk55mo+jjJlOtAf63Q=
                 "a bad line after a key",
                 format!(
                     "{}\nnot a key\n",
-                    age::secrecy::ExposeSecret::expose_secret(
-                        &age::x25519::Identity::generate().to_string()
-                    )
+                    age::secrecy::ExposeSecret::expose_secret(&x25519_identity().to_string())
                 ),
             ),
             (
@@ -786,7 +838,7 @@ AAAA
     fn a_secret_for_someone_else_names_the_identity() {
         let home = guarded_home();
         let file = home.write("id", SSH_KEY);
-        let other = age::x25519::Identity::generate().to_public().to_string();
+        let other = x25519_identity().to_public().to_string();
 
         let refused = never(&encrypt_to(&other, b"x"), &file).expect_err("not ours");
         assert_eq!(

@@ -71,7 +71,7 @@ toml_edit = { version = "0.25.14", features = ["serde"] }
 # JSON settings files other tools own (`~/.claude/settings.json`), merged with
 # a machine's overlays and stripped of them again. `preserve_order` keeps the
 # file's key order; `arbitrary_precision` keeps each number's text as written.
-serde_json = { version = "1.0.154", features = ["preserve_order", "arbitrary_precision"] }
+serde_json = { version = "1.0.157", features = ["preserve_order", "arbitrary_precision"] }
 # Content addressing for the restore store, and activation-cache fingerprints.
 sha2 = "0.11.0"
 # Atomic writes: temp file in the destination directory, fsync, rename.
@@ -81,7 +81,7 @@ tempfile = "3.27.0"
 getrandom = { version = "0.4.3", default-features = false }
 # File modes, fsync, the advisory lock on the state directory, and discarding
 # what was typed ahead of a confirmation.
-rustix = { version = "1.1.4", features = ["fs", "process", "system", "termios"] }
+rustix = { version = "1.1.6", features = ["fs", "process", "system", "termios"] }
 # Catching Ctrl-C while the pager runs, so it ends the pager and bx says
 # "Canceled." rather than dying with it: a handler without the `unsafe` this
 # crate forbids. Already built for inquire's crossterm; default features off.
@@ -99,7 +99,7 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 assert_cmd = "2.2.2"
 proptest = "1.11.0"
 # A pseudo-terminal to type ahead on, for the confirmation's tests.
-rustix = { version = "1.1.4", features = ["pty"] }
+rustix = { version = "1.1.6", features = ["pty"] }
 
 [profile.dev]
 # Dev and test builds give bx line tables only and its dependencies no

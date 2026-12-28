@@ -150,6 +150,10 @@ impl Machine {
             std::fs::write(&path, text.replace(from, to)).expect("the rewritten rev");
         }
 
+        #[expect(
+            deprecated,
+            reason = "age prefers its post-quantum identities; users' existing X25519 ones stay readable"
+        )]
         let key = age::x25519::Identity::generate();
         let identity = home.write(
             ".config/age/key.txt",
@@ -323,6 +327,10 @@ fn make_upstream(root: &Path, name: &str, file: &str, body: &str) -> String {
 }
 
 /// `plaintext` encrypted to `recipient`.
+#[expect(
+    deprecated,
+    reason = "age prefers its post-quantum recipients; users' existing X25519 ones stay accepted"
+)]
 fn encrypt(recipient: &age::x25519::Recipient, plaintext: &[u8]) -> Vec<u8> {
     let encryptor =
         age::Encryptor::with_recipients(std::iter::once(recipient as &dyn age::Recipient))

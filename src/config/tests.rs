@@ -160,9 +160,9 @@ fn an_unreadable_modules_directory_names_the_directory() {
     std::fs::set_permissions(&modules, std::fs::Permissions::from_mode(0o000)).expect("chmod 000");
 
     // A process that can read a 0000 directory -- root, or one holding
-    // CAP_DAC_READ_SEARCH -- cannot construct this case at all. Every job in
-    // `.github/workflows/ci.yml` is a plain `runs-on: ubuntu-latest` with no
-    // `container:` and no `user:`, and `mise run test` runs as the invoking
+    // CAP_DAC_READ_SEARCH -- cannot construct this case at all. Every job that
+    // runs this suite, in `.github/workflows/vibe-check.yml` and `ci.yml`, is
+    // on a GitHub-hosted runner with no `container:`, as its unprivileged
     // user, so no gate takes the branch below. Rather than a silent skip
     // nothing exercises, such a run fails unless the skip is asked for by
     // name, and the opted-in skip is announced through the stderr handle.

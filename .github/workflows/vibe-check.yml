@@ -1,14 +1,16 @@
-# Side-by-side trial of vibe-check v0.2.0. NOT a required check: it runs
-# next to ci.yml, which stays the gate, and is tracked by the issue
-# "Replace existing CI with vibe-check". Safe to merge or delete.
+# The gate for formatting, lints, docs, tests, coverage, advisories, shell
+# scripts, workflow syntax and commit messages: every check vibe-check.toml
+# turns on. What vibe-check cannot check is in ci.yml.
 #
-# The provisioning steps before vibe-check are the ones ci.yml's `check` job
-# runs for the test suite: zsh, unprivileged user namespaces with subordinate
-# ids, bun, and the pinned uv. The differential tests fail without them.
-name: vibe-check trial
+# The steps before vibe-check provision what the test suite needs and
+# vibe-check cannot install: zsh, unprivileged user namespaces with subordinate
+# ids, bun, and the pinned uv. ci.yml's `mutants` job runs the same steps, and
+# the reason for each is written out there.
+name: vibe-check
 
 on:
   pull_request:
+    branches: [master]
   push:
     branches: [master]
 
@@ -17,7 +19,6 @@ permissions:
 
 jobs:
   vibe-check:
-    name: vibe-check (trial)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,3 +47,12 @@ jobs:
         with:
           version: "0.11.30"
       - uses: getkono/vibe-check@e64013b0fd94cd5e3edbad9531cf13f2111bbc0f # v0.2.0
+      # The coverage check writes lcov.info at the root. It does not run when
+      # its result comes from the result cache, and then there is no file.
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-report
+          path: lcov.info
+          if-no-files-found: ignore

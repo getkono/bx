@@ -15,7 +15,7 @@ actionlint = "1.7.12"                    # the GitHub workflows are gated on it 
 
 # After `mise install`, wire hk's git hooks through mise so they resolve hk and
 # convco without requiring shell activation. Skipped in CI, where the hooks
-# aren't installed (CI calls the checks directly).
+# aren't installed (CI runs vibe-check.yml and ci.yml instead).
 [hooks]
 postinstall = 'test -n "$CI" || hk install --mise'
 
@@ -37,7 +37,7 @@ description = "Format the code"
 run = "cargo fmt"
 
 [tasks.format-check]
-description = "Check formatting without modifying files (used by CI and pre-push)"
+description = "Check formatting without modifying files (used by CI on macOS and pre-push)"
 run = "cargo fmt --check"
 
 [tasks.lint]
@@ -90,7 +90,7 @@ description = "ShellCheck every shell script: the installer, the bench harness a
 run = "shellcheck install.sh bench/run.sh bench/stubs/gen.sh bench/stubs/fzf bench/stubs/mise bench/stubs/starship bench/stubs/zoxide scripts/line-check scripts/mutants-diff-filter scripts/mutants-census-summary"
 
 [tasks.actionlint]
-description = "Lint the GitHub Actions workflows (CI, pre-commit)"
+description = "Lint the GitHub Actions workflows (pre-commit)"
 run = "actionlint"
 
 [tasks.commit-check]

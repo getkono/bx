@@ -1,5 +1,9 @@
 name: CI
 
+# The gates vibe-check has no check for: macOS, the line limit, action refs,
+# mutation testing and the startup budget. Formatting, lints, tests, coverage,
+# ShellCheck, actionlint and commit messages are vibe-check.yml's, configured
+# in vibe-check.toml.
 on:
   push:
     branches: [master]
@@ -10,93 +14,10 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  commit-lint:
-    name: Conventional commits
-    runs-on: ubuntu-latest
-    # Only PRs carry an unmerged commit series worth linting; pushes to master are history.
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # convco needs full history to walk the commit range
-      # convco is a `cargo:` tool, so mise builds it from source and the build
-      # needs the toolchain rust-toolchain.toml names rather than whatever the
-      # runner image happens to carry.
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      # mise provisions convco (see mise.toml); the install is cached across
-      # runs. Only convco is installed: this job runs nothing else, and building
-      # the rest of the table from source is time spent on tools it never calls.
-      - uses: jdx/mise-action@v2
-        with:
-          install_args: cargo:convco
-      - name: Conventional Commits check
-        run: convco check ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
-
-  check:
-    name: Format, Lint & Test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - uses: jdx/mise-action@v2
-      # env_guard's strongest evidence is differential: it holds its grammar
-      # against what real bash, zsh, bun and uv actually do with a value. A
-      # missing program fails those tests rather than skipping them, so the
-      # runner has to supply every one of them or the property never runs. bash
-      # is on the image already.
-      - name: Install zsh
-        run: sudo apt-get update && sudo apt-get install -y zsh
-      # Some tests run a copy of the suite as another uid, inside a user
-      # namespace `unshare --map-auto --map-root-user` builds, against a
-      # directory set-group-ID to a group that uid is not in. A scenario the
-      # machine cannot build fails the test rather than skipping it
-      # (`testing::skip_unconstructible`), so the runner has to be able to build
-      # it. Three things stand in the way on the stock image: Ubuntu's AppArmor
-      # policy strips every capability from an unprivileged user namespace, so
-      # the `chown` inside it is refused; `--map-auto` needs `newuidmap` and
-      # `newgidmap` from `uidmap`; and it needs a subordinate id range for the
-      # runner's user to map.
-      - name: Allow unprivileged user namespaces with subordinate ids
-        run: |
-          sudo apt-get install -y uidmap
-          knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
-          if [ -e "$knob" ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
-          user=$(id -un)
-          for file in /etc/subuid /etc/subgid; do
-            grep -q "^$user:" "$file" 2>/dev/null || echo "$user:100000:65536" | sudo tee -a "$file"
-          done
-      - uses: oven-sh/setup-bun@v2
-      # uv is pinned, not floated: the test that holds
-      # `Reason::DeclaredRootItself` to a real uv (its executable directory is
-      # `$XDG_DATA_HOME/../bin`) was written against this version, so a uv
-      # release that changes the layout fails only at the commit that raises
-      # the pin.
-      #
-      # It comes from this action, not mise.toml's [tools]: mise-action puts
-      # mise's shims on PATH, and a shim finds the real binary through
-      # XDG_DATA_HOME or the home, which that test redirects into a scratch
-      # directory, so a shimmed uv does not run there.
-      #
-      # setup-uv publishes no floating major past v7, so the ref is an exact
-      # release tag, bumped by hand alongside the uv version.
-      - uses: astral-sh/setup-uv@v10.2.0
-        with:
-          version: "0.11.30"
-      - name: Check formatting
-        run: mise run format-check
-      - name: Clippy
-        run: mise run lint
-      - name: Test
-        run: mise run test
-
   check-macos:
     name: Format, Lint & Test (macOS)
     runs-on: macos-latest
-    # The same three tasks as `check`, on macOS. Coverage and mutation testing
+    # What vibe-check.yml's Rust checks hold on Linux, here on macOS. Coverage and mutation testing
     # stay on Linux: they measure the suite, not the platform, and running them
     # twice would double the slowest jobs for no new evidence.
     #
@@ -115,11 +36,11 @@ jobs:
         with:
           install: false
       # The differential tests need real bash, zsh, bun and uv, for the reasons
-      # written out in `check`. bash and zsh ship with macOS, so there is no
+      # written out in `mutants`. bash and zsh ship with macOS, so there is no
       # apt step, and the user-namespace provisions are Linux's alone: the
       # tests that need them are Linux-only. The bash on PATH may be macOS's
       # 3.2 or a later one, and the tests hold either to what bx supports.
-      # The uv pin and its exact-release-tag ref are the ones `check` uses.
+      # The uv pin and its exact-release-tag ref are the ones `mutants` uses.
       - uses: oven-sh/setup-bun@v2
       - uses: astral-sh/setup-uv@v10.2.0
         with:
@@ -131,20 +52,11 @@ jobs:
       - name: Test
         run: mise run test
 
-  shell:
-    name: Shell scripts
+  repo-checks:
+    name: Line limit & action refs
     runs-on: ubuntu-latest
-    # install.sh runs on machines that have nothing else on them, so a bug there
-    # is the one bug a user cannot work around. bench/run.sh gates the startup
-    # budget, so a bug there silently disables that gate. scripts/line-check is
-    # the file-length gate, which a bug would disable just as silently,
-    # scripts/mutants-diff-filter decides which mutants a pull request is held
-    # to, and scripts/mutants-census-summary decides whether a full mutation
-    # census is whole.
-    #
-    # Every check runs through the same mise task hk runs locally. shellcheck
-    # and actionlint are the only tools this job calls, and `mise run` would
-    # otherwise build the rest of the table from source first.
+    # Neither step calls a tool from mise's table, and `mise run` would
+    # otherwise build it from source first.
     env:
       MISE_AUTO_INSTALL: "false"
     steps:
@@ -153,9 +65,7 @@ jobs:
           fetch-depth: 0 # the line check reads the base commit's baseline
       - uses: jdx/mise-action@v2
         with:
-          install_args: shellcheck actionlint
-      - name: ShellCheck
-        run: mise run shellcheck
+          install: false
       # No file may newly exceed the line limit, the baseline of files
       # already over it may only shrink, and the limit may only go down: both
       # are held against the PR's base, or against master before the push on
@@ -263,50 +173,6 @@ jobs:
             esac
           done
           exit $status
-      # actionlint checks every workflow's syntax, expressions and `run:`
-      # scripts (through shellcheck). It does not check that an action ref
-      # resolves, which is why the step above exists beside it.
-      - name: actionlint
-        run: mise run actionlint
-
-  coverage:
-    name: Coverage
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: llvm-tools-preview
-      - uses: Swatinem/rust-cache@v2
-      - uses: jdx/mise-action@v2
-      # Coverage runs the same suite as `check`, so it needs the same programs;
-      # without them the differential tests fail here too. The uv pin is the
-      # same one, and so is the exact-release-tag ref, for the reasons written
-      # out in `check`. So are the user-namespace provisions.
-      - name: Install zsh
-        run: sudo apt-get update && sudo apt-get install -y zsh
-      - name: Allow unprivileged user namespaces with subordinate ids
-        run: |
-          sudo apt-get install -y uidmap
-          knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
-          if [ -e "$knob" ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
-          user=$(id -un)
-          for file in /etc/subuid /etc/subgid; do
-            grep -q "^$user:" "$file" 2>/dev/null || echo "$user:100000:65536" | sudo tee -a "$file"
-          done
-      - uses: oven-sh/setup-bun@v2
-      - uses: astral-sh/setup-uv@v10.2.0
-        with:
-          version: "0.11.30"
-      # The same task pre-push runs: it enforces the threshold, prints the
-      # summary and writes lcov.info for the upload below.
-      - name: Coverage
-        run: mise run coverage
-      - name: Upload coverage artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: lcov.info
 
   mutants:
     name: Mutation testing (diff, shard ${{ matrix.shard }}/12)
@@ -342,10 +208,25 @@ jobs:
         with:
           install_args: cargo:cargo-mutants
       # The baseline runs the whole suite unmutated before any mutant, so the
-      # job needs every program `check` provisions, for the reasons written
-      # out there: zsh, the user-namespace provisions, bun and the pinned uv.
+      # job needs every program the suite does, from here to setup-uv below.
+      #
+      # env_guard's strongest evidence is differential: it holds its grammar
+      # against what real bash, zsh, bun and uv actually do with a value. A
+      # missing program fails those tests rather than skipping them, so the
+      # runner has to supply every one of them or the property never runs. bash
+      # is on the image already.
       - name: Install zsh
         run: sudo apt-get update && sudo apt-get install -y zsh
+      # Some tests run a copy of the suite as another uid, inside a user
+      # namespace `unshare --map-auto --map-root-user` builds, against a
+      # directory set-group-ID to a group that uid is not in. A scenario the
+      # machine cannot build fails the test rather than skipping it
+      # (`testing::skip_unconstructible`), so the runner has to be able to build
+      # it. Three things stand in the way on the stock image: Ubuntu's AppArmor
+      # policy strips every capability from an unprivileged user namespace, so
+      # the `chown` inside it is refused; `--map-auto` needs `newuidmap` and
+      # `newgidmap` from `uidmap`; and it needs a subordinate id range for the
+      # runner's user to map.
       - name: Allow unprivileged user namespaces with subordinate ids
         run: |
           sudo apt-get install -y uidmap
@@ -356,6 +237,19 @@ jobs:
             grep -q "^$user:" "$file" 2>/dev/null || echo "$user:100000:65536" | sudo tee -a "$file"
           done
       - uses: oven-sh/setup-bun@v2
+      # uv is pinned, not floated: the test that holds
+      # `Reason::DeclaredRootItself` to a real uv (its executable directory is
+      # `$XDG_DATA_HOME/../bin`) was written against this version, so a uv
+      # release that changes the layout fails only at the commit that raises
+      # the pin.
+      #
+      # It comes from this action, not mise.toml's [tools]: mise-action puts
+      # mise's shims on PATH, and a shim finds the real binary through
+      # XDG_DATA_HOME or the home, which that test redirects into a scratch
+      # directory, so a shimmed uv does not run there.
+      #
+      # setup-uv publishes no floating major past v7, so the ref is an exact
+      # release tag, bumped by hand alongside the uv version.
       - uses: astral-sh/setup-uv@v10.2.0
         with:
           version: "0.11.30"
